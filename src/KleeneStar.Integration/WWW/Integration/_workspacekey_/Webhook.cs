@@ -139,6 +139,7 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
 
             var form = new ControlModalForm("webhook-form")
             {
+                Icon = _ => webhook is null ? new IconPlus() : new IconPen(),
                 Uri = _ => CoreHub.GetUri<Api._1_.Webhooks._workspacekey_.Index>()?.BindParameters(keyParameter),
                 RedirectUri = _ => CoreHub.GetUri<Index>()?.BindParameters(keyParameter)
             };
