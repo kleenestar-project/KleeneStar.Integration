@@ -211,6 +211,65 @@ namespace KleeneStar.Integration.Test.WebManager
         }
 
         /// <summary>
+        /// Verifies that an outgoing delivery stops when its object changes workspace before a retry.
+        /// </summary>
+        [Fact]
+        public void Deliver_SkipsRetryAfterWorkspaceMove()
+        {
+            // arrange
+            var database = nameof(Deliver_SkipsRetryAfterWorkspaceMove);
+            Seed(database);
+            using var transport = new RecordingHandler(HttpStatusCode.ServiceUnavailable);
+            var manager = (WebhookManager)IntegrationHub.WebhookManager;
+            var previous = manager.Transport;
+            manager.Transport = transport;
+
+            try
+            {
+                manager.AddWebhook(new Webhook
+                {
+                    WorkspaceId = WorkspaceId,
+                    Name = "notify-ci",
+                    Direction = WebhookDirection.Outgoing,
+                    Url = "https://ci.example.com/hook",
+                    Secret = "0123456789abcdef0123"
+                });
+                var rule = Rule(AutomationTriggerManager.ObjectCreated, "webhook notify-ci");
+                var objectId = CoreHub.ObjectManager.GetObjectByKey("DEV-1").Id;
+                var automation = AutomationHub.AutomationManager;
+                automation.Raise(new AutomationEvent { Trigger = rule.Trigger, ObjectId = objectId, Occurrence = "commit:move" });
+                automation.ProcessDue();
+                Assert.Single(transport.Calls);
+                var job = Assert.Single(ModelHub.GetAutomationJobs([rule.Id], null, 10));
+                Assert.Equal(AutomationJobState.Pending, job.State);
+
+                using (var db = IntegrationHubFixture.CreateDbContext(database))
+                {
+                    var moved = db.Objects.Single(x => x.Id == objectId);
+                    moved.WorkspaceId = OtherWorkspaceId;
+                    moved.ClassId = OtherClassId;
+                    moved.Key = "FIN-2";
+                    db.SaveChanges();
+                }
+
+                transport.Status = HttpStatusCode.OK;
+                job.NextAttempt = DateTime.UtcNow.AddSeconds(-1);
+                ModelHub.UpdateAutomationJob(job);
+
+                // act
+                automation.ProcessDue();
+
+                // validation
+                Assert.Equal(AutomationJobState.Skipped, Assert.Single(ModelHub.GetAutomationJobs([rule.Id], null, 10)).State);
+                Assert.Single(transport.Calls);
+            }
+            finally
+            {
+                manager.Transport = previous;
+            }
+        }
+
+        /// <summary>
         /// A rule calling a webhook the workspace does not have is refused when it is saved.
         /// </summary>
         [Fact]
