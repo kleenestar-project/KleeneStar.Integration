@@ -57,8 +57,8 @@ An integration that acts on the other system ships automation actions for it; a 
 
 ## Surfaces
 
-- **Page** `WWW/Integration/{workspacekey}` (workspace cog → *Integrations*): the webhooks with address, state and last delivery; `Webhook?webhook=<id>` writes one and, for an incoming one, shows address and token; `Delete?webhook=` confirms. Workspace administration: the pages ask `IntegrationAuthorization.Demand` in `Process` (a plugin page is not judged by the core's route convention).
-- **REST** `/kleenestar/kleenestar.integration/api/1/webhooks/{workspacekey}`: `GET` (with secrets and the incoming address), `POST` add/change (with `id`), `POST …/delete {id}`; gated by `MayAdministerWorkspace`, refusals `{ "message" }`.
+- **Page** `WWW/Integration/{workspacekey}` (workspace cog → *Integrations*): the webhooks with address, state and last delivery; `…/add` writes a new one, `…/webhooks/{webhookid}` changes one and, for an incoming one, shows address and token, `…/webhooks/{webhookid}/delete` confirms (the id is a path segment, `WebhookIdParameter`, never a query). Direction, integration and state are chosen as chips (`ControlFormItemInputSelection`), as a class's state is. Workspace administration: the pages ask `IntegrationAuthorization.Demand` in `Process` (a plugin page is not judged by the core's route convention).
+- **REST** `/kleenestar/kleenestar.integration/api/1/webhooks/{workspacekey}`: `GET` (with secrets and the incoming address), `POST` add/change (with `id`), `POST …/delete {id}`; gated by `MayAdministerWorkspace`, refusals `{ "message" }` in the reader's language (the webhook's sentences through `AutomationProblemText.Catalog`, keys `webhook.problem.*`).
 
 ## GitLab, Jenkins, Automic
 

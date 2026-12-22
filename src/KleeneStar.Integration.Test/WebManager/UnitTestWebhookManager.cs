@@ -292,7 +292,12 @@ namespace KleeneStar.Integration.Test.WebManager
             /// <summary>Gets the calls: delivery id, signature, body.</summary>
             public List<(string Delivery, string Signature, byte[] Content)> Calls { get; } = [];
 
-            /// <inheritdoc/>
+            /// <summary>
+            /// Records the call and answers it at once.
+            /// </summary>
+            /// <param name="request">The request.</param>
+            /// <param name="cancellationToken">Cancels the call.</param>
+            /// <returns>The answer with the status of the stand-in.</returns>
             protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 Calls.Add((
@@ -303,7 +308,12 @@ namespace KleeneStar.Integration.Test.WebManager
                 return new HttpResponseMessage(Status);
             }
 
-            /// <inheritdoc/>
+            /// <summary>
+            /// Records the call and answers it at once, as the synchronous send does.
+            /// </summary>
+            /// <param name="request">The request.</param>
+            /// <param name="cancellationToken">Cancels the call.</param>
+            /// <returns>The answer with the status of the stand-in.</returns>
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 return Task.FromResult(Send(request, cancellationToken));

@@ -68,13 +68,19 @@ namespace KleeneStar.Integration.WebManager
         private HttpClient _client;
         private HttpMessageHandler _transport;
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// An event that fires when a webhook is added.
+        /// </summary>
         public event EventHandler<Webhook> WebhookAdded;
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// An event that fires when a webhook is changed.
+        /// </summary>
         public event EventHandler<Webhook> WebhookUpdated;
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// An event that fires when a webhook is removed.
+        /// </summary>
         public event EventHandler<Webhook> WebhookRemoved;
 
         /// <summary>
@@ -103,19 +109,32 @@ namespace KleeneStar.Integration.WebManager
             _httpServerContext = httpServerContext;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Returns the webhooks of a workspace.
+        /// </summary>
+        /// <param name="workspaceId">The workspace.</param>
+        /// <returns>The webhooks, ordered by name.</returns>
         public IReadOnlyList<Webhook> GetWebhooks(Guid workspaceId)
         {
             return ModelHub.GetWebhooks(workspaceId);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Returns a webhook.
+        /// </summary>
+        /// <param name="webhookId">The webhook.</param>
+        /// <returns>The webhook, or <see langword="null"/>.</returns>
         public Webhook GetWebhook(Guid webhookId)
         {
             return ModelHub.GetWebhook(webhookId);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Returns a webhook of a workspace by the name rules call it by.
+        /// </summary>
+        /// <param name="workspaceId">The workspace.</param>
+        /// <param name="name">The name.</param>
+        /// <returns>The webhook, or <see langword="null"/>.</returns>
         public Webhook GetWebhook(Guid workspaceId, string name)
         {
             return string.IsNullOrWhiteSpace(name)
@@ -123,7 +142,11 @@ namespace KleeneStar.Integration.WebManager
                 : ModelHub.GetWebhooks(workspaceId).FirstOrDefault(x => string.Equals(x.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Checks a webhook before it is stored.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <returns>The problems; empty when the webhook may be stored.</returns>
         public IReadOnlyList<string> Validate(Webhook webhook)
         {
             var problems = new List<string>();
@@ -171,7 +194,12 @@ namespace KleeneStar.Integration.WebManager
             return problems;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Adds a webhook; one without a secret is given a generated one.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <returns>The manager, for chaining.</returns>
+        /// <exception cref="ArgumentException">The webhook is not valid.</exception>
         public IWebhookManager AddWebhook(Webhook webhook)
         {
             Require(webhook);
@@ -189,7 +217,12 @@ namespace KleeneStar.Integration.WebManager
             return this;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Writes the changes of a webhook.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <returns>The manager, for chaining.</returns>
+        /// <exception cref="ArgumentException">The webhook is not valid.</exception>
         public IWebhookManager UpdateWebhook(Webhook webhook)
         {
             Require(webhook);
@@ -215,7 +248,11 @@ namespace KleeneStar.Integration.WebManager
             return this;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Removes a webhook.
+        /// </summary>
+        /// <param name="webhookId">The webhook.</param>
+        /// <returns>The manager, for chaining.</returns>
         public IWebhookManager RemoveWebhook(Guid webhookId)
         {
             var webhook = ModelHub.GetWebhook(webhookId);
@@ -231,7 +268,12 @@ namespace KleeneStar.Integration.WebManager
             return this;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Determines whether a caller presented the token of an incoming webhook.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <param name="token">The token as presented.</param>
+        /// <returns><see langword="true"/> for an active incoming webhook and its token.</returns>
         public bool Authenticate(Webhook webhook, string token)
         {
             if (webhook is not { Direction: WebhookDirection.Incoming, State: WebhookState.Active }
@@ -244,7 +286,12 @@ namespace KleeneStar.Integration.WebManager
             return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(webhook.Secret));
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Translates a delivery to an incoming webhook into automation events on the objects of
+        /// its workspace.
+        /// </summary>
+        /// <param name="delivery">The delivery; its webhook has been authenticated.</param>
+        /// <returns>What the delivery raised.</returns>
         public WebhookReceipt Receive(IntegrationDelivery delivery)
         {
             var webhook = delivery?.Webhook;
@@ -294,7 +341,14 @@ namespace KleeneStar.Integration.WebManager
             return new WebhookReceipt(events.Count, objects, queued);
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Posts a document to an outgoing webhook, signed with its secret.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <param name="body">The document.</param>
+        /// <param name="deliveryId">The id the receiver discards a repeated delivery by.</param>
+        /// <exception cref="InvalidOperationException">The webhook cannot be called, or the other
+        /// system did not accept the delivery - the automation job retries it.</exception>
         public void Deliver(Webhook webhook, byte[] body, string deliveryId)
         {
             if (webhook is not { Direction: WebhookDirection.Outgoing })

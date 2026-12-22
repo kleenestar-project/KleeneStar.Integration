@@ -11,6 +11,7 @@ using KleeneStar.Integration.WebPermission;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebMessage;
 using WebExpress.WebCore.WebRestApi;
+using WebExpress.WebCore.WebUri;
 
 namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
 {
@@ -34,10 +35,21 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
         }
 
         /// <summary>
-        /// Handles <c>POST</c>: removes the webhook the body names.
+        /// Handles <c>GET</c>: answers the load of the delete page's form, which opens on no record.
         /// </summary>
         /// <param name="request">The request.</param>
-        /// <returns><c>204</c>, or <c>404</c> for a webhook of no workspace the route names.</returns>
+        /// <returns>An empty form record, or the refusal of who may not administer the workspace.</returns>
+        [Method(RequestMethod.GET)]
+        public IResponse Retrieve(IRequest request)
+        {
+            return JsonApi.Authorize(request, out _) ?? JsonApi.EmptyForm();
+        }
+
+        /// <summary>
+        /// Handles <c>POST</c>: removes the webhook the body names.
+        /// </summary>
+        /// <param name="request">The request carrying the webhook's id.</param>
+        /// <returns>The removed webhook's id and the overview the delete page follows.</returns>
         [Method(RequestMethod.POST)]
         public IResponse Remove(IRequest request)
         {
@@ -58,7 +70,7 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
 
             IntegrationHub.WebhookManager.RemoveWebhook(webhook.Id);
 
-            return new ResponseNoContent();
+            return JsonApi.Json(new { id, uri = CoreHub.GetUri<global::KleeneStar.Integration.WWW.Integration._workspacekey_.Index>()?.BindParameters(request.GetParameter<WorkspaceKeyParameter>())?.ToString() });
         }
     }
 }

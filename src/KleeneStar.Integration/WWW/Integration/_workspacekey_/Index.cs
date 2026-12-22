@@ -1,3 +1,5 @@
+using KleeneStar.Core.WebUri;
+using KleeneStar.Core.WebScope;
 using KleeneStar.Core;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebControl;
@@ -7,6 +9,7 @@ using KleeneStar.Core.WebPermission;
 using KleeneStar.Core.WebRestApi;
 using KleeneStar.Integration.WebIntegration;
 using KleeneStar.Integration.WebManager;
+using KleeneStar.Integration.WebParameter;
 using KleeneStar.Integration.WebPermission;
 using KleeneStar.Model.Entities;
 using System.Globalization;
@@ -33,7 +36,8 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
     [Description("kleenestar.integration:integration.manage.description")]
     [WorkspaceKeySegment]
     [Scope<IScopeGeneral>]
-    public sealed class Index : IPage<VisualTreeWebApp>, IScopeGeneral
+    [Scope<IScopeWorkspaceAdministration>]
+    public sealed class Index : IPage<VisualTreeWebApp>, IScopeGeneral, IScopeWorkspaceAdministration
     {
         /// <summary>
         /// Initializes a new instance of the class.
@@ -57,6 +61,9 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
             var keyParameter = renderContext.Request.GetParameter<WorkspaceKeyParameter>();
             var workspace = CoreHub.WorkspaceManager.GetWorkspaceByKey(keyParameter?.Value);
 
+            // the trail of the workspace's administration: application, workspace, this page
+            visualTree.BreadcrumbUri = WorkspaceBreadcrumb.For(renderContext, workspace, CoreHub.GetUri<Index>()?.BindParameters(keyParameter));
+
             visualTree.Content.MainPanel.Headline.Title = "kleenestar.integration:integration.manage.title";
 
             if (workspace is null)
@@ -71,15 +78,15 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
                 Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
             });
 
-            var newUri = CoreHub.GetUri<Webhook>()?.BindParameters(keyParameter);
+            var newUri = CoreHub.GetUri<Add>()?.BindParameters(keyParameter);
 
-            visualTree.Content.MainPanel.AddPrimary(new ControlButtonLink()
+            // the way to add sits in the headline, as on the core's administration pages
+            visualTree.Content.MainPanel.Headline.AddPrimary(new ControlButtonLink()
             {
                 Text = _ => "kleenestar.integration:integration.webhook.add",
                 Icon = _ => new IconPlus(),
                 Uri = _ => newUri,
-                BackgroundColor = _ => new PropertyColorButton(TypeColorButton.Primary),
-                Margin = _ => new PropertySpacingMargin(PropertySpacing.Space.None, PropertySpacing.Space.None, PropertySpacing.Space.Three, PropertySpacing.Space.None)
+                BackgroundColor = _ => new PropertyColorButton(TypeColorButton.Primary)
             });
 
             var webhooks = IntegrationHub.WebhookManager.GetWebhooks(workspace.Id);
@@ -95,27 +102,45 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
                 return;
             }
 
-            var table = new ControlTable() { Striped = _ => TypeStripedTable.Row }
-                .AddColumn(Translate("kleenestar.integration:integration.webhook.name"))
-                .AddColumn(Translate("kleenestar.integration:integration.webhook.direction"))
-                .AddColumn(Translate("kleenestar.integration:integration.webhook.target"))
-                .AddColumn(Translate("kleenestar.integration:integration.webhook.state"))
-                .AddColumn(Translate("kleenestar.integration:integration.webhook.last"))
-                .AddColumn("");
+            var states = new ControlTableTemplateChip
+            {
+                Items = _ =>
+                [
+                    new("active", "kleenestar.integration:integration.webhook.state.active", "success"),
+                    new("disabled", "kleenestar.integration:integration.webhook.state.disabled", "danger")
+                ]
+            };
+            var directions = new ControlTableTemplateChip
+            {
+                Items = _ =>
+                [
+                    new("incoming", "kleenestar.integration:integration.webhook.direction.incoming.short", "info"),
+                    new("outgoing", "kleenestar.integration:integration.webhook.direction.outgoing.short", "secondary")
+                ]
+            };
+            var table = new ControlTable() { Striped = _ => TypeStripedTable.Row }.AddColumns
+            (
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.name")),
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.direction"), directions),
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.target"), new ControlTableTemplateCode()),
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.state"), states),
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.last"), TableTemplates.PageMoments(renderContext.Request)),
+                TableTemplates.PageColumn(Translate("kleenestar.integration:integration.webhook.result")),
+                TableTemplates.PageColumn(string.Empty)
+            );
 
             foreach (var webhook in webhooks)
             {
-                var editUri = CoreHub.GetUri<Webhook>()?.BindParameters(keyParameter)?.Add(new UriQuery("webhook", webhook.Id.ToString()));
-                var deleteUri = CoreHub.GetUri<Delete>()?.BindParameters(keyParameter)?.Add(new UriQuery("webhook", webhook.Id.ToString()));
+                var editUri = CoreHub.GetUri<Webhooks._webhookid_.Index>()?.BindParameters(keyParameter)?.BindParameters(new WebhookIdParameter(webhook.Id));
+                var deleteUri = CoreHub.GetUri<Webhooks._webhookid_.Delete>()?.BindParameters(keyParameter)?.BindParameters(new WebhookIdParameter(webhook.Id));
                 var incoming = webhook.Direction == WebhookDirection.Incoming;
-                var direction = Translate(incoming ? "kleenestar.integration:integration.webhook.direction.incoming" : "kleenestar.integration:integration.webhook.direction.outgoing");
+                var direction = incoming ? "incoming" : "outgoing";
                 var target = incoming
                     ? $"{Api._1_.Webhooks._workspacekey_.Index.AddressOf(webhook)} · {webhook.Integration}"
                     : webhook.Url;
-                var state = Translate(webhook.State == WebhookState.Active ? "kleenestar.integration:integration.webhook.state.active" : "kleenestar.integration:integration.webhook.state.disabled");
-                var last = webhook.LastDelivery is { } delivered
-                    ? $"{delivered.ToLocalTime().ToString("g", renderContext.Request.Culture ?? CultureInfo.InvariantCulture)} · {webhook.LastResult}"
-                    : "-";
+                var state = webhook.State == WebhookState.Active ? "active" : "disabled";
+                var last = TableTemplates.Moment(webhook.LastDelivery);
+                var result = webhook.LastResult;
                 var name = webhook.Name;
                 var deleteLabel = Translate("webexpress.webapp:delete.label");
 
@@ -126,6 +151,7 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
                     new ControlTableCell() { Text = _ => target },
                     new ControlTableCell() { Text = _ => state },
                     new ControlTableCell() { Text = _ => last },
+                    new ControlTableCell() { Text = _ => result },
                     new ControlTableCellPanel().Add(new ControlLink() { Text = _ => deleteLabel, Uri = _ => deleteUri })
                 );
             }

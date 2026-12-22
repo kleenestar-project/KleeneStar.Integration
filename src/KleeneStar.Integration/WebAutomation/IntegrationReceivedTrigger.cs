@@ -1,4 +1,5 @@
 using KleeneStar.Automation.WebAutomation.Triggers;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Integration.WebAutomation
 {
@@ -18,7 +19,7 @@ namespace KleeneStar.Integration.WebAutomation
         /// Initializes a new instance of the class.
         /// </summary>
         public IntegrationReceivedTrigger()
-            : base(TriggerKey, "kleenestar.integration:automation.trigger.integration.received", "kleenestar.integration:automation.trigger.integration.received.parameter")
+            : base(TriggerKey, "kleenestar.integration:automation.trigger.integration.received", "kleenestar.integration:automation.trigger.integration.received.parameter", icon: new IconPlug())
         {
         }
     }
