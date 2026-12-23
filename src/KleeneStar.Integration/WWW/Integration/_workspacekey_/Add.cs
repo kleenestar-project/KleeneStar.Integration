@@ -164,8 +164,8 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
 
             state.Add
             (
-                new ControlFormItemInputSelectionItem("active") { Text = _ => Translate("kleenestar.integration:integration.webhook.state.active"), Icon = _ => new IconCircleCheck(), Color = _ => TypeColorSelection.Success },
-                new ControlFormItemInputSelectionItem("disabled") { Text = _ => Translate("kleenestar.integration:integration.webhook.state.disabled"), Icon = _ => new IconCirclePause(), Color = _ => TypeColorSelection.Danger }
+                new ControlFormItemInputSelectionItem("active") { Text = _ => Translate("kleenestar.integration:integration.webhook.state.active"), Icon = _ => ChoiceIcon.State("active"), Color = _ => TypeColorSelection.Success },
+                new ControlFormItemInputSelectionItem("disabled") { Text = _ => Translate("kleenestar.integration:integration.webhook.state.disabled"), Icon = _ => ChoiceIcon.State("disabled"), Color = _ => TypeColorSelection.Danger }
             );
 
             // the form sits on the page and loads and writes through the webhook endpoint, which

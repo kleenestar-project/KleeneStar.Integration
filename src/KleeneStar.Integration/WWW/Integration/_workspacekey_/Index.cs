@@ -102,14 +102,11 @@ namespace KleeneStar.Integration.WWW.Integration._workspacekey_
                 return;
             }
 
-            var states = new ControlTableTemplateChip
-            {
-                Items = _ =>
-                [
-                    new("active", "kleenestar.integration:integration.webhook.state.active", "success"),
-                    new("disabled", "kleenestar.integration:integration.webhook.state.disabled", "danger")
-                ]
-            };
+            var states = new ValueChipPageTemplate
+            (
+                ("active", "kleenestar.integration:integration.webhook.state.active", "success", ChoiceIcon.State("active")),
+                ("disabled", "kleenestar.integration:integration.webhook.state.disabled", "danger", ChoiceIcon.State("disabled"))
+            );
             var directions = new ControlTableTemplateChip
             {
                 Items = _ =>
