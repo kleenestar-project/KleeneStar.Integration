@@ -217,6 +217,10 @@ namespace KleeneStar.Integration.Test.WebManager
             var endpoint = new global::KleeneStar.Integration.WWW.Api._1_.Hooks.Index();
             const string body = """{ "object": "DEV-1", "event": "pushed", "id": "c0ffee" }""";
 
+            // the caller has no account: without this the framework refuses it before the endpoint
+            // is asked, whatever token it brings
+            Assert.IsAssignableFrom<WebExpress.WebCore.WebEndpoint.IPublicEndpoint>(endpoint);
+
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(Guid.NewGuid(), body, webhook.Secret, null)));
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(webhook.Id, body, "wrong-token-wrong-token", null)));
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(webhook.Id, body, null, null)));

@@ -13,6 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using WebExpress.WebCore.WebAttribute;
+using WebExpress.WebCore.WebEndpoint;
 using WebExpress.WebCore.WebMessage;
 using WebExpress.WebCore.WebParameter;
 using WebExpress.WebCore.WebRestApi;
@@ -29,10 +30,15 @@ namespace KleeneStar.Integration.WWW.Api._1_.Hooks
     /// unknown hook, a disabled one and a wrong token are all answered <c>404</c>, so the address
     /// tells nobody which hooks exist. The payload is translated by the hook's integration and
     /// answered <c>202</c> with what it raised - the consequences run as automation jobs.
+    /// <para>
+    /// WebExpress refuses a caller without an account before an endpoint is asked, and knows only
+    /// the bearer tokens of accounts. The endpoint therefore is a public one to it
+    /// (<see cref="IPublicEndpoint"/>), and the hook's token is the only check there is.
+    /// </para>
     /// </remarks>
     [Title("kleenestar.integration:integration.api.hooks.title")]
     [Cache]
-    public sealed class Index : IRestApi
+    public sealed class Index : IRestApi, IPublicEndpoint
     {
         /// <summary>
         /// The largest payload accepted; a delivery is a notice, not a transfer.
