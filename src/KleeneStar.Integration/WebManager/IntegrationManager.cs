@@ -64,7 +64,10 @@ namespace KleeneStar.Integration.WebManager
         /// </summary>
         public long Version => _catalog.Version;
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Registers an integration that is no type of its own; one under an existing key replaces it.
+        /// </summary>
+        /// <param name="item">The integration.</param>
         public void Register(IIntegration item)
         {
             _catalog.Register(item);

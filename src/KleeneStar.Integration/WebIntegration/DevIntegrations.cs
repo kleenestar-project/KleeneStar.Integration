@@ -148,13 +148,21 @@ namespace KleeneStar.Integration.WebIntegration
     /// </summary>
     public sealed class GitLabIntegration : IIntegration
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the key an incoming webhook names the integration by.
+        /// </summary>
         public string Key => "gitlab";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the i18n key of the integration's label.
+        /// </summary>
         public string Label => "kleenestar.integration:integration.gitlab.label";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Reads the events out of a delivery.
+        /// </summary>
+        /// <param name="delivery">The delivery.</param>
+        /// <returns>The events; empty when the payload reports nothing about objects.</returns>
         public IReadOnlyList<IntegrationEvent> Translate(IntegrationDelivery delivery)
         {
             if (DevIntegrations.Parse(delivery) is not JsonElement root)
@@ -217,13 +225,21 @@ namespace KleeneStar.Integration.WebIntegration
     /// </summary>
     public sealed class JenkinsIntegration : IIntegration
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the key an incoming webhook names the integration by.
+        /// </summary>
         public string Key => "jenkins";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the i18n key of the integration's label.
+        /// </summary>
         public string Label => "kleenestar.integration:integration.jenkins.label";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Reads the events out of a delivery.
+        /// </summary>
+        /// <param name="delivery">The delivery.</param>
+        /// <returns>The events; empty when the payload reports nothing about objects.</returns>
         public IReadOnlyList<IntegrationEvent> Translate(IntegrationDelivery delivery)
         {
             if (DevIntegrations.Parse(delivery) is not JsonElement root || !root.TryGetProperty("build", out var build))
@@ -275,13 +291,21 @@ namespace KleeneStar.Integration.WebIntegration
     /// </summary>
     public sealed class AutomicIntegration : IIntegration
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the key an incoming webhook names the integration by.
+        /// </summary>
         public string Key => "automic";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the i18n key of the integration's label.
+        /// </summary>
         public string Label => "kleenestar.integration:integration.automic.label";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Reads the events out of a delivery.
+        /// </summary>
+        /// <param name="delivery">The delivery.</param>
+        /// <returns>The events; empty when the payload reports nothing about objects.</returns>
         public IReadOnlyList<IntegrationEvent> Translate(IntegrationDelivery delivery)
         {
             if (DevIntegrations.Parse(delivery) is not JsonElement root)

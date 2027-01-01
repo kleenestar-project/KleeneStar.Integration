@@ -8,7 +8,10 @@ using KleeneStar.Integration.WebIntegration;
 using KleeneStar.Integration.WebManager;
 using KleeneStar.Model.Entities;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using WebExpress.WebUI.WebIcon;
 
 namespace KleeneStar.Integration.WebAutomation
 {
@@ -23,19 +26,79 @@ namespace KleeneStar.Integration.WebAutomation
     /// </remarks>
     public sealed class WebhookAction : IAutomationAction
     {
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the key a script line starts with.
+        /// </summary>
         public string Key => "webhook";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the i18n key of the line's syntax, shown as help beside the script.
+        /// </summary>
         public string Syntax => "kleenestar.integration:automation.action.webhook";
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets how the action presents itself in the graphical rule editor.
+        /// </summary>
+        public AutomationActionForm Form => _form.Value;
+
+        /// <summary>
+        /// Returns the outgoing webhooks of the workspace a rule is edited in.
+        /// </summary>
+        /// <param name="context">The workspace.</param>
+        /// <returns>The webhooks, by name.</returns>
+        private static IEnumerable<(string Value, string Text)> Webhooks(AutomationFormContext context)
+        {
+            return context.Workspace is null
+                ? []
+                : IntegrationHub.WebhookManager.GetWebhooks(context.Workspace.Id)
+                    .Where(x => x.Direction == WebhookDirection.Outgoing)
+                    .Select(x => x.Name)
+                    .Order(StringComparer.CurrentCultureIgnoreCase)
+                    .Select(x => (x, x));
+        }
+
+        /// <summary>
+        /// The form, built once: it holds no state of a request.
+        /// </summary>
+        private static readonly Lazy<AutomationActionForm> _form = new(() =>
+        {
+            var (compose, decompose) = AutomationActionForm.Pattern("{name}");
+            return new AutomationActionForm
+            {
+                Label = "kleenestar.integration:automation.action.webhook.label",
+                Description = "kleenestar.integration:automation.action.webhook.description",
+                Summary = "kleenestar.integration:automation.action.webhook.summary",
+                Category = AutomationActionCategories.Integration,
+                Icon = new IconPlug(),
+                Parameters =
+                [
+                    new AutomationActionParameter { Name = "name", Label = "kleenestar.integration:automation.action.webhook.name", Kind = AutomationParameterKind.Select, Required = true, Options = Webhooks }
+                ],
+                Compose = compose,
+                Decompose = decompose
+            };
+        });
+
+        /// <summary>
+        /// Validates an argument against the class the rule is narrowed to.
+        /// </summary>
+        /// <param name="argument">The argument.</param>
+        /// <param name="class">The class, or <see langword="null"/> when the rule applies to every
+        /// class of its workspace.</param>
+        /// <returns><see langword="null"/> when the argument is valid, else what is wrong with it.</returns>
         public string Validate(string argument, Class @class)
         {
             return string.IsNullOrWhiteSpace(argument) ? "name the webhook to call." : null;
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Validates an argument against the workspace and the class of the rule - for an action
+        /// whose argument names something a workspace owns, such as a webhook.
+        /// </summary>
+        /// <param name="argument">The argument.</param>
+        /// <param name="class">The class, or <see langword="null"/>.</param>
+        /// <param name="workspaceId">The rule's workspace.</param>
+        /// <returns><see langword="null"/> when the argument is valid, else what is wrong with it.</returns>
         public string Validate(string argument, Class @class, Guid workspaceId)
         {
             if (Validate(argument, @class) is { } problem)
@@ -53,7 +116,11 @@ namespace KleeneStar.Integration.WebAutomation
                 : $"the workspace has no outgoing webhook '{argument.Trim()}'.";
         }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Performs the action.
+        /// </summary>
+        /// <param name="context">What the action works on.</param>
+        /// <param name="argument">The argument.</param>
         public void Execute(AutomationActionContext context, string argument)
         {
             var webhook = IntegrationHub.WebhookManager.GetWebhook(context.Rule.WorkspaceId, argument)

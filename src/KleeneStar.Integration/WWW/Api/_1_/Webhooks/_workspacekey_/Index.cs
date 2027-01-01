@@ -1,3 +1,4 @@
+using KleeneStar.Automation.WebAutomation;
 using KleeneStar.Core;
 using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core.WebControl;
@@ -10,10 +11,14 @@ using KleeneStar.Integration.WebManager;
 using KleeneStar.Integration.WebPermission;
 using KleeneStar.Model.Entities;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebMessage;
 using WebExpress.WebCore.WebRestApi;
+using WebExpress.WebCore.WebUri;
 
 namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
 {
@@ -31,6 +36,28 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
     [Cache]
     public sealed class Index : IRestApi
     {
+        /// <summary>
+        /// The problems of a webhook, by pattern and key, told in the reader's language.
+        /// </summary>
+        private static readonly IReadOnlyList<(Regex Pattern, string Key)> Problems = AutomationProblemText.Catalog
+        (
+            (@"The request body must describe a webhook\.", "kleenestar.integration:webhook.problem.body"),
+
+            (@"The webhook is missing\.", "kleenestar.integration:webhook.problem.missing"),
+
+            (@"The webhook needs a name without blanks, of at most 64 characters\.", "kleenestar.integration:webhook.problem.name"),
+
+            (@"The workspace already has a webhook named '(.*)'\.", "kleenestar.integration:webhook.problem.duplicate"),
+
+            (@"An outgoing webhook needs an absolute http or https address\.", "kleenestar.integration:webhook.problem.address"),
+
+            (@"An outgoing webhook may not address this host or its private network\.", "kleenestar.integration:webhook.problem.private"),
+
+            (@"Unknown integration '(.*)'\.", "kleenestar.integration:webhook.problem.integration"),
+
+            (@"A secret needs at least 16 characters\.", "kleenestar.integration:webhook.problem.secret")
+        );
+
         /// <summary>
         /// Initializes a new instance of the class.
         /// </summary>
@@ -53,6 +80,34 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
                 return refusal;
             }
 
+            // the webhook form loads with ?mode: the webhook it edits (?id), or the defaults of a
+            // new one; the secret is never sent back, an empty one keeps the stored secret
+            if (JsonApi.IsFormLoad(request))
+            {
+                var edited = JsonApi.ParseId(request.GetParameter("id")?.Value) is Guid webhookId
+                    ? IntegrationHub.WebhookManager.GetWebhook(webhookId)
+                    : null;
+
+                if (edited is not null && edited.WorkspaceId != workspace.Id)
+                {
+                    return new ResponseNotFound();
+                }
+
+                return JsonApi.Json(new
+                {
+                    data = new
+                    {
+                        id = edited?.Id.ToString() ?? string.Empty,
+                        name = edited?.Name ?? string.Empty,
+                        direction = edited?.Direction == WebhookDirection.Incoming ? "incoming" : "outgoing",
+                        url = edited?.Url ?? string.Empty,
+                        integration = edited?.Integration ?? IntegrationManager.Generic,
+                        secret = string.Empty,
+                        state = edited is null || edited.State == WebhookState.Active ? "active" : "disabled"
+                    }
+                });
+            }
+
             return JsonApi.Json(IntegrationHub.WebhookManager.GetWebhooks(workspace.Id).Select(ToDto));
         }
 
@@ -71,11 +126,14 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
                 return refusal;
             }
 
+            // the problems are checked in English and told in the reader's language
+            IResponse Refuse(params string[] problems) => JsonApi.Refuse(string.Join(" ", AutomationProblemText.Translate(problems, x => I18N.Translate(request, x), Problems)));
+
             var payload = JsonApi.Read<WebhookPayload>(request);
 
             if (payload is null)
             {
-                return JsonApi.Refuse("The request body must describe a webhook.");
+                return Refuse("The request body must describe a webhook.");
             }
 
             var id = JsonApi.ParseId(payload.Id);
@@ -103,7 +161,7 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
 
             if (problems.Count > 0)
             {
-                return JsonApi.Refuse(string.Join(" ", problems));
+                return Refuse([.. problems]);
             }
 
             if (existing is null)
@@ -115,7 +173,8 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
                 IntegrationHub.WebhookManager.UpdateWebhook(webhook);
             }
 
-            return JsonApi.Json(ToDto(IntegrationHub.WebhookManager.GetWebhook(webhook.Id)));
+            // the webhook form follows the answer back to the overview of the workspace's webhooks
+            return JsonApi.Json(ToDto(IntegrationHub.WebhookManager.GetWebhook(webhook.Id), CoreHub.GetUri<global::KleeneStar.Integration.WWW.Integration._workspacekey_.Index>()?.BindParameters(request.GetParameter<WorkspaceKeyParameter>())?.ToString()));
         }
 
         /// <summary>
@@ -125,8 +184,20 @@ namespace KleeneStar.Integration.WWW.Api._1_.Webhooks._workspacekey_
         /// <returns>The DTO.</returns>
         internal static object ToDto(Webhook webhook)
         {
+            return ToDto(webhook, null);
+        }
+
+        /// <summary>
+        /// Projects a stored webhook onto its wire shape, with the page a form follows after saving it.
+        /// </summary>
+        /// <param name="webhook">The webhook.</param>
+        /// <param name="uri">The address of the page to show next, or <see langword="null"/>.</param>
+        /// <returns>The DTO.</returns>
+        internal static object ToDto(Webhook webhook, string uri)
+        {
             return new
             {
+                uri,
                 id = webhook.Id,
                 name = webhook.Name,
                 direction = webhook.Direction.ToString().ToLowerInvariant(),

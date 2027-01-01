@@ -217,6 +217,10 @@ namespace KleeneStar.Integration.Test.WebManager
             var endpoint = new global::KleeneStar.Integration.WWW.Api._1_.Hooks.Index();
             const string body = """{ "object": "DEV-1", "event": "pushed", "id": "c0ffee" }""";
 
+            // the caller has no account: without this the framework refuses it before the endpoint
+            // is asked, whatever token it brings
+            Assert.IsAssignableFrom<WebExpress.WebCore.WebEndpoint.IPublicEndpoint>(endpoint);
+
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(Guid.NewGuid(), body, webhook.Secret, null)));
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(webhook.Id, body, "wrong-token-wrong-token", null)));
             Assert.IsType<ResponseNotFound>(endpoint.Receive(HookRequest(webhook.Id, body, null, null)));
@@ -292,7 +296,12 @@ namespace KleeneStar.Integration.Test.WebManager
             /// <summary>Gets the calls: delivery id, signature, body.</summary>
             public List<(string Delivery, string Signature, byte[] Content)> Calls { get; } = [];
 
-            /// <inheritdoc/>
+            /// <summary>
+            /// Records the call and answers it at once.
+            /// </summary>
+            /// <param name="request">The request.</param>
+            /// <param name="cancellationToken">Cancels the call.</param>
+            /// <returns>The answer with the status of the stand-in.</returns>
             protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 Calls.Add((
@@ -303,7 +312,12 @@ namespace KleeneStar.Integration.Test.WebManager
                 return new HttpResponseMessage(Status);
             }
 
-            /// <inheritdoc/>
+            /// <summary>
+            /// Records the call and answers it at once, as the synchronous send does.
+            /// </summary>
+            /// <param name="request">The request.</param>
+            /// <param name="cancellationToken">Cancels the call.</param>
+            /// <returns>The answer with the status of the stand-in.</returns>
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 return Task.FromResult(Send(request, cancellationToken));

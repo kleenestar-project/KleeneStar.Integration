@@ -43,3 +43,22 @@ integration.automic.label=Automic (Job-Ergebnisse)
 automation.trigger.integration.received=Ereignis eines anderen Systems
 automation.trigger.integration.received.parameter=das Ereignis oder der Name des Webhooks (leer: beliebig)
 automation.action.webhook=webhook <Name>
+
+# graphical rule editor
+automation.action.webhook.label=Webhook aufrufen
+automation.action.webhook.description=Sendet das Objekt über einen ausgehenden Webhook des Workspaces an ein anderes System.
+automation.action.webhook.summary={name}
+automation.action.webhook.name=Webhook
+
+# problems of a webhook, as the reader is told them
+webhook.problem.body=Die Anfrage muss einen Webhook beschreiben.
+webhook.problem.missing=Der Webhook fehlt.
+webhook.problem.name=Der Webhook braucht einen Namen ohne Leerzeichen mit höchstens 64 Zeichen.
+webhook.problem.duplicate=Der Workspace hat bereits einen Webhook namens '{0}'.
+webhook.problem.address=Ein ausgehender Webhook braucht eine absolute http- oder https-Adresse.
+webhook.problem.private=Ein ausgehender Webhook darf weder diesen Server noch sein privates Netz ansprechen.
+webhook.problem.integration=Unbekannte Integration '{0}'.
+webhook.problem.secret=Ein Geheimnis braucht mindestens 16 Zeichen.
+integration.webhook.result=Ergebnis
+integration.webhook.direction.incoming.short=Eingehend
+integration.webhook.direction.outgoing.short=Ausgehend
